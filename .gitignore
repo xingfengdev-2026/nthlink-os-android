@@ -25,3 +25,13 @@ replay_pid*
 
 # macOS
 .DS_Store
+
+# Android / Gradle
+.gradle/
+build/
+**/build/
+local.properties
+
+# IDE
+.idea/
+*.iml

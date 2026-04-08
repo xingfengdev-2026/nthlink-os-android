@@ -64,6 +64,10 @@ interface Root {
     }
 
     companion object {
+        fun initialize() {
+            Core.initialize()
+        }
+
         fun getConfig(): String {
             return Core.getConfig()
         }

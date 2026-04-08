@@ -1,102 +1,77 @@
 package com.nthlink.android.core
 
+import android.os.Build
+import android.util.Log
 import com.nthlink.android.core.utils.EMPTY
+import com.nthlink.android.core.utils.getTimeZoneAbbreviation
+import java.util.Locale
+import java.util.UUID
 
 internal object Core {
+
+    private const val TAG = "NthlinkCore"
+
+    private const val INIT_KEY =
+        "dYUpjec4MFBweMmFWen/t7Ek5mOvV1oB/shHpnh1VKAw4j/aEoWDismJOxBzEknLzEY/cfcbLrKQ4dp1sUsjC04JZn7xEpo076kxc1BWqYnyoD7SEDhoenUrGg84xG5tBTeYhHGBrLS8MJhyMwNMlD/AjA+iBLV+Fvt/zF3oMsIuV1R6EH8IbnFQrlkOFHEcXyFrFi+un5QubIVgm2WnfmWRWCWOLIM+MqNQV2GYMZgSmNEKy/XbtetIUsAr73ZQXYORADMlO6gfuaC0pov+UskTmMZHl7yYygB70FA99cUictvL4YM+NM31xtIiNjKjZ0ZnLJy2oJkvYahwifU4EPicCE92Y47I+cpVv5rYKw67EFV21Zv+eKlU++wsjvSOg99baZ95w3QsdvD+9v0WF3IKGyeP/2xKkI677f0Hhsj8at/+YsZIPn0u6i3QVU3eY425jGDY/2MoFcJtukwy40ZTf2LV5qpASFbY3bkL2/3ITV1wKhiqZz5z8cFFqICA7oLteM5M/swpJ6Zd00zvYV7Zo6tqDBc0wD3xIhnfXn0wyOrWrASiVZxW58H0fJoR9VPHCRkIrzXBRacTFbss48aEgzDB30NC8heU4q6vzR+ceLXDGHD4hJAPm+Xf5j/KTrd/MetPgkvZ8PFntskqoRiLvEgSiPrW3lu+7qsjYqfLqCPzU5y5mUID9hHxrh0z5vRY8PfWhuk8LJ477/gX7tDDldT/lEZD22OZJuwtXceQCtcCKrhnOBePJ2omx96vvGFaAXaT4R22SBW8r18lJ915RaBuzElUyrN17OZZasOICtUsd6Zxcx53lMFLvBwU2lQVrvGeBYmr0qRmEx2Ok9vFk47bSaMmh7cxAZ7iuX+1rXE6uMmmrkbdDFsQsn4G02PLff19+CBkT/875bbY+DqhBxDz+jk3UkcjhZheR2PyUIe7Ywg8mtUvW0wknu/RKjFSMaLs8SwcHFN9MVIIQylFWQNKng7lPTqMzUAhkh8N+e/AA94TpDf7UhYYPW1fFawRp619FZoAEZfzhaw2AvVLY8jKoQvVHznzMe9Ch/zE3SdVK/4dT/PORTqHEVJ8JYJ/nFgLtwNlaSL8PdyjU1SqYdmIKMfRg8RkOpsMevYskyXS5PJHfH2a5ekveC8Ca57eR1tkC3IGN/UISqIbv0DPxfgikNkHHt1VhUCWaq74AJTKMwVWKPoz3cTUefPSdILoxOGpuuXsvcjLcsXpTQb+90I0ZvJp0I8SoVmy9tO5f4bmXRVrzDiXN4TuUbGyfymUmTsn7xQfVyRnIlTYI+oEXeQLu0LNp25+m6b8ouQ="
+
+    @Volatile
+    private var initialized = false
+
+    fun initialize() {
+        if (initialized) return
+        try {
+            root.Root.init(INIT_KEY, false)
+            initialized = true
+            Log.i(TAG, "Root SDK initialized successfully, version: ${root.Root.Version}")
+        } catch (e: Throwable) {
+            Log.e(TAG, "Failed to initialize Root SDK", e)
+        }
+    }
+
     fun encrypt(text: String): String {
-        // TODO Not yet implemented
-        return text
+        return try {
+            root.Root.encrypt(text)
+        } catch (e: Throwable) {
+            Log.e(TAG, "encrypt failed", e)
+            text
+        }
     }
 
     fun decrypt(text: String): String {
-        // TODO Not yet implemented
-        return text
+        return try {
+            root.Root.decrypt(text)
+        } catch (e: Throwable) {
+            Log.e(TAG, "decrypt failed", e)
+            text
+        }
     }
 
     fun getConfig(): String {
-        // TODO Not yet implemented
-        return """
-{
-    "servers": [
-        {
-            "protocol": "",
-            "host": "www.abc.com",
-            "port": "443",
-            "password": "password",
-            "sni": "www.abc.com",
-            "ws": true,
-            "ws_path": "/abc",
-            "ws_host": "www.abc.com"
+        initialize()
+        return try {
+            val configParams = root.ConfigParams()
+            configParams.setLanguage(Locale.getDefault().language)
+            configParams.setTimezone(getTimeZoneAbbreviation())
+            configParams.setAppVersion("6.8.0")
+            configParams.setSdkVersion(root.Root.Version)
+
+            val deviceParams = root.DeviceParams()
+            deviceParams.setOs("android")
+            deviceParams.setOsVersion(Build.VERSION.RELEASE)
+            deviceParams.setManufacturer(Build.MANUFACTURER)
+            deviceParams.setModel(Build.MODEL)
+            configParams.setDevice(deviceParams)
+
+            // Generate a client ID (in production this would be persisted)
+            configParams.setClientId(UUID.randomUUID().toString())
+
+            val result = root.Root.getConfig("", configParams, null, null)
+            Log.i(TAG, "getConfig returned ${result.length} chars")
+            result
+        } catch (e: Throwable) {
+            Log.e(TAG, "getConfig failed", e)
+            "{\"error\": \"${e.message}\"}"
         }
-    ],
-    "redirectUrl": "https://www.persagg.com/zh/?utm_medium=proxy\u0026utm_source=nthlink",
-    "headlineNews": [
-        {
-            "title": "致读者：廿九载灯火暂熄，我们与时代的故事未完待续",
-            "excerpt": "",
-            "image": "",
-            "url": "https://rfa.org/mandarin/zhengzhi/2025/10/31/rfa-mandarin-closure-history-us-china/?utm_medium=proxy\u0026utm_campaign=persagg\u0026utm_source=nthlink\u0026utm_content=image",
-            "pinToTop": false
-        },
-        {
-            "title": "美国政府看来即将面临七年来首次关门",
-            "excerpt": "",
-            "image": "",
-            "url": "https://www.voachinese.com/a/us-government-appears-headed-for-first-shutdown-in-7-years-20250930/8070174.html?utm_medium=proxy\u0026utm_campaign=persagg\u0026utm_source=nthlink\u0026utm_content=image",
-            "pinToTop": false
-        },
-        {
-            "title": "特朗普和海格塞斯罕见召集美军将领，承诺2026年对军队投入超过1万亿美元",
-            "excerpt": "",
-            "image": "",
-            "url": "https://www.voachinese.com/a/trump-hegseth-address-rare-gathering-of-us-army-commanders-commit-to-over-1-trillion-investment-in-the-military-in-2026-20250930/8070165.html?utm_medium=proxy\u0026utm_campaign=persagg\u0026utm_source=nthlink\u0026utm_content=image",
-            "pinToTop": false
-        }
-    ],
-    "notifications": [
-        {
-            "title": "Download nthLink",
-            "url": "https://www.downloadnth.com/download.html"
-        }
-    ],
-    "data": "",
-    "static": false,
-    "use_custom_config": false,
-    "custom_config": "",
-    "current_versions": [
-        {
-            "app_name": "nthlink",
-            "platforms": [
-                {
-                    "os": "android",
-                    "version": "6.8.0",
-                    "url": "https://www.downloadnth.com/nthlink-6.8.0-release.apk"
-                },
-                {
-                    "os": "windows32",
-                    "version": "6.8.0.1",
-                    "url": "https://www.downloadnth.com/nthLink_Installer_x86_6.8.0.1.exe"
-                },
-                {
-                    "os": "windows64",
-                    "version": "6.8.0.1",
-                    "url": "https://www.downloadnth.com/nthLink_Installer_x64_6.8.0.1.exe"
-                },
-                {
-                    "os": "ios",
-                    "version": "6.7.9",
-                    "url": ""
-                },
-                {
-                    "os": "macos",
-                    "version": "6.7.9",
-                    "url": ""
-                }
-            ]
-        }
-    ]
-}
-        """.trimIndent()
     }
 
     fun feedback(
@@ -105,11 +80,32 @@ internal object Core {
         appVersion: String = EMPTY,
         email: String = EMPTY
     ) {
-        // TODO Not yet implemented
+        initialize()
+        try {
+            val params = root.FeedbackParams()
+            params.setFeedbackType(feedbackType)
+            params.setDescription(description)
+            params.setAppVersion(appVersion)
+            params.setEmail(email)
+            params.setOs("android")
+            params.setLanguage(Locale.getDefault().language)
+            root.Root.feedback("", params)
+        } catch (e: Throwable) {
+            Log.e(TAG, "feedback failed", e)
+        }
     }
 
     fun startDiagnostics(): String {
-        // TODO Not yet implemented
-        return "Report ID"
+        initialize()
+        return try {
+            val configParams = root.ConfigParams()
+            configParams.setLanguage(Locale.getDefault().language)
+            configParams.setAppVersion("6.8.0")
+            configParams.setSdkVersion(root.Root.Version)
+            root.Root.startDiagnostics("", configParams, "", "", "", null)
+        } catch (e: Throwable) {
+            Log.e(TAG, "startDiagnostics failed", e)
+            "Error: ${e.message}"
+        }
     }
 }

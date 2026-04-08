@@ -13,7 +13,7 @@ private val keyClientId = stringPreferencesKey("clientId")
 
 // Preferences DataStore
 internal suspend fun saveConfig(context: Context, config: Config) {
-    val json = JsonParser.toJson(config.copy(servers = emptyList(), customConfig = EMPTY))
+    val json = JsonParser.toJson(config)
     context.rootPrefs.secureSave(keyConfig, json)
 }
 
